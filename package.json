@@ -4,7 +4,7 @@
   },
   "dependencies": {
     "ogl": "^1.0.11",
-    "pgloader": "^1.0.0",
+    "pgloader": "^1.1.6",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
