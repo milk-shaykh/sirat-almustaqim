@@ -1,0 +1,114 @@
+Classical Arabic Cross-Lingual Search: A Low-Resource 
+Algorithm
+This guide outlines a strategy to build a cross-lingual 
+search system for Classical Arabic using your Shamela 
+database. It is designed to minimize Non-Examination 
+Assessment (NEA) workload by leveraging existing, 
+high-quality libraries and datasets rather than building 
+complex models from scratch.
+
+1. The Core Concept
+Your goal is to map English search prompts and Classical 
+Arabic texts into the same vector space so they can be 
+compared directly.
+
+The Problem: Generic embeddings (like standard Word2Vec) 
+fail in Classical Arabic because they don’t understand the 
+morphological connections between words (e.g., kataba, 
+kitab, maktaba are all related). They also drift toward 
+Modern Standard Arabic (MSA) meanings.
+The Solution: Use Shamela to define the semantic core 
+(the root) and LASER to define the cross-lingual space.
+2. What You Need to Know (The Theory)
+A. Why Roots Matter (The Shamela Advantage)
+Classical Arabic is morphologically rich. A single root 
+(e.g., k-t-b) generates dozens of word forms.
+
+Strategy: Instead of embedding every word form separately, 
+embed the root.
+How: Use Shamela’s root_dictionary.parquet to find all 
+known word forms for a root. Average their vectors. This 
+creates a “Classical Root Vector” that is stable and 
+accurate, even for rare words.
+Benefit: This reduces your vocabulary size from ~100,000 
+words to ~10,000 roots, making your graph smaller and faster.
+B. Why LASER? (The Cross-Lingual Anchor)
+You need a model that maps English and Arabic into the
+same vector space.
+
+Why LASER? LASER (Language-Agnostic Sentence Representation)
+is specifically designed to map sentences from different 
+languages to the same point in space if they have the same 
+meaning. It is lightweight, requires no GPU, and is 
+pre-trained on 90+ languages.
+Alternative: ArbEngVec is another option, but LASER is 
+more robust for sentence-level comparison.
+C. The Graph Structure
+Your graph should not just connect words; it should 
+connect roots.
+
+Nodes: Roots (from Shamela).
+Edges: Semantic relationships (synonyms, antonyms, or 
+root-derivation chains).
+Weights: Use 1 / (1 - cosine_similarity) to weight edges. 
+Closer semantic meaning = higher weight.
+3. The Algorithm Steps
+Preprocessing:
+
+Use a lightweight library like arabinlp or farahidi to 
+tokenize your Classical Arabic text and extract the root 
+for each word.
+Why? These are pure Python, zero-dependency libraries. 
+They are fast and accurate for Classical Arabic.
+Vectorisation (The “Low Resource” Part):
+
+Load FastText (pre-trained on Arabic Wikipedia/Crawl).
+For each root in Shamela, calculate the average vector of all its known word forms. Save this as your “Classical Root Dictionary.”
+Why? This ensures that even if a word is rare, its vector is informed by all its known relatives.
+Cross-Lingual Mapping:
+
+Use LASER to convert your English search prompt into a vector.
+Use LASER to convert your Classical Arabic sentence into a vector (by averaging the vectors of its root words).
+Why? LASER ensures that the English prompt and the Arabic sentence are in the same “conceptual” space.
+Comparison & Selection:
+
+Calculate the Cosine Similarity between the English prompt vector and the Arabic sentence vector.
+Use PageRank on your root-based graph to find the most “central” word in the sentence. This word is your “better” word because it has the most semantic connections in the Shamela corpus.
+4. Libraries to Use (Zero NEA)
+Task	Library	Why
+Morphological Analysis	arabinlp or farahidi	Pure Python, lightweight, no external dependencies.
+Embeddings	gensim (for FastText)	Standard, well-documented, low memory footprint.
+Cross-Lingual	laser_embedding	Specifically designed for cross-lingual sentence alignment.
+Graph Analysis	networkx	Standard Python graph library.
+Math	numpy / scikit-learn	Standard for vector math and cosine similarity.
+5. Minimal Code Snippet (For Context)
+python
+
+# 1. Load Shamela Roots & FastText
+shamela_df = pd.read_parquet("root_dictionary.parquet")
+ft_model = KeyedVectors.load_word2vec_format('cc.ar.300.bin.gz')
+
+# 2. Build Classical Root Vectors
+root_vectors = {}
+for root, words in shamela_df.groupby('root')['word'].apply(list).items():
+    vecs = [ft_model[w] for w in words if w in ft_model]
+    if vecs:
+        root_vectors[root] = np.mean(vecs, axis=0)
+
+# 3. Cross-Lingual Comparison
+laser = Laser()
+prompt_vec = laser.encode_sentences(["your english prompt"])[0]
+arabic_vec = laser.encode_sentences([sentence])[0]
+
+# 4. Similarity Score
+similarity = cosine_similarity([prompt_vec], [arabic_vec])[0][0]
+6. Why This Keeps NEA Low
+No Training: You are using pre-trained models (FastText, LASER).
+No Complex Parsing: You are using existing libraries for tokenization and root extraction.
+Scalable: The graph is based on roots, not words, so it scales efficiently.
+Next Steps
+If you want, next we can:
+
+Provide the exact code for loading the root_dictionary.parquet and handling missing words.
+Explain how to tune the LASER model for Classical Arabic specifically.
+Show you how to build the NetworkX graph using Shamela’s synonym data.
