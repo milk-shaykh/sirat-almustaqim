@@ -7,3 +7,13 @@ python-dotenv
 uvicorn
 onnxruntime
 sentence-transformers
+pandas
+pyarrow
+numpy
+scikit-learn
+gensim
+laserembeddings
+networkx
+PyArabic
+ntlk
+sqlite3

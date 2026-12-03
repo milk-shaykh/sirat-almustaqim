@@ -1,0 +1,11 @@
+venv/
+.venv/
+node_modules/
+db/
+data/
+experiments/
+attached_assets/
+pythonanywhere/
+*.db
+*.sqlite
+*.sqlite3

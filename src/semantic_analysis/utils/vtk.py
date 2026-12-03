@@ -24,7 +24,7 @@ def sum_vectors(vectors: list[list[float]]) -> list[float]:
             result[i] += value
     return result
 
-def word_vectorise(text: list[tuple[str, str]]):
+def word_vectoriseEN(text: list[tuple[str, str]]):
 	for _ in range(5):
 		for _ in range(10):
 			try:
@@ -33,3 +33,6 @@ def word_vectorise(text: list[tuple[str, str]]):
 				time.sleep(0.1)
 		time.sleep(0.5)
 	raise Exception("ERROR. HF_API REFUSED TO SEND VECTOR.")
+
+def word_vectoriseAR(text: )
+
