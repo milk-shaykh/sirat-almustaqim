@@ -1,4 +1,4 @@
 modules = ["nodejs-20", "python-base-3.13"]
 
 [nix]
-packages = ["rsync", "neo-cowsay"]
+packages = ["rsync", "neo-cowsay", "gti", "sl", "ninvaders"]

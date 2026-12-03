@@ -15,5 +15,5 @@ gensim
 laserembeddings
 networkx
 PyArabic
-ntlk
+nltk
 sqlite3
